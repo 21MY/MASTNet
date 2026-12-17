@@ -1,0 +1,8 @@
+# Python 3.10. Install the matching torch/torchvision CUDA wheels first if needed.
+torch==2.0.1
+torchvision==0.15.2
+ultralytics==8.3.113
+numpy==1.26.4
+scipy==1.15.2
+Pillow==10.4.0
+PyYAML==6.0.2

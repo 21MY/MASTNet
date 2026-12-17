@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite this software and, when available, the accompanying published paper."
+type: software
+title: "MASTNet: multi-altitude tea leaf blight detection with ACSRNet"
+authors:
+  - name: "21MY"
+version: 0.1.0
+date-released: 2026-12-12
+repository-code: "https://github.com/21MY/MASTNet"
+license: AGPL-3.0-or-later
+abstract: "GCID calibration, altitude-conditioned multi-scale super-resolution, and spatial-wavelet tea leaf blight detection."

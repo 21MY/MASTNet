@@ -1,0 +1,4 @@
+train: ../../data/classic/train.jsonl
+val: ../../data/sr/val.jsonl
+test: ../../data/sr/test.jsonl
+crop_border: 4

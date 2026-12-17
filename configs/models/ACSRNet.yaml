@@ -1,0 +1,230 @@
+# Constructor args are executable. nodes document the internal graph.
+name: ACSRNet
+generator:
+  class: ACSRGenerator
+  args:
+    channels: 64
+    num_blocks: 8
+    condition_dim: 64
+    dilation: 2
+    norm_groups: 8
+    alpha_init: 0.1
+    scales:
+    - 2
+    - 3
+    - 4
+  nodes:
+    zs:
+    - relative_gsd
+    - 1
+    - GSDEncoder
+    - - 64
+      - 64
+    feature:
+    - lr
+    - 1
+    - Conv2d
+    - - 3
+      - 64
+      - 3
+      - 1
+      - 1
+    blocks:
+    - - feature
+      - zs
+    - 8
+    - GCDResidualBlock
+    - - 64
+      - 64
+      - 2
+      - 8
+      - 0.1
+    body:
+    - blocks
+    - 1
+    - Conv2d
+    - - 64
+      - 64
+      - 3
+      - 1
+      - 1
+    residual:
+    - selected_upsample_head
+    - 1
+    - Conv2d
+    - - 64
+      - 3
+      - 3
+      - 1
+      - 1
+    baseline:
+    - lr
+    - 1
+    - Interpolate
+    - - selected_scale
+      - bicubic
+      - false
+    sr:
+    - - baseline
+      - residual
+    - 1
+    - Add
+    - []
+    upsample_heads:
+      '2':
+      - Conv3x3(64,256)
+      - PixelShuffle(2)
+      '3':
+      - Conv3x3(64,576)
+      - PixelShuffle(3)
+      '4':
+      - Conv3x3(64,256)
+      - PixelShuffle(2)
+      - Conv3x3(64,256)
+      - PixelShuffle(2)
+gcd_rb:
+  spatial:
+  - DilatedConv3x3
+  - SiLU
+  - Conv3x3
+  detail:
+  - GroupNorm
+  - BinomialHighPass3x3
+  - DWConv3x3
+  - SiLU
+  - Conv1x1
+  fused:
+  - ConcatSpatialDetail
+  - Conv1x1
+  condition:
+  - Linear
+  - SplitGammaBeta
+  - TanhGamma
+  - Broadcast
+  film: gamma * fused + beta
+  output: input + alpha * film
+discriminator:
+  class: UNetDiscriminator
+  args:
+    channels: 64
+    use_sn: true
+  activation:
+    type: LeakyReLU
+    negative_slope: 0.2
+  nodes:
+    x0:
+    - image
+    - 1
+    - Conv3x3_LeakyReLU
+    - - 3
+      - 64
+      - 1
+    x1:
+    - x0
+    - 1
+    - SNConv4x4_LeakyReLU
+    - - 64
+      - 128
+      - 2
+    x2:
+    - x1
+    - 1
+    - SNConv4x4_LeakyReLU
+    - - 128
+      - 256
+      - 2
+    x3:
+    - x2
+    - 1
+    - SNConv4x4_LeakyReLU
+    - - 256
+      - 512
+      - 2
+    up2:
+    - - x3
+      - x2
+    - 1
+    - BilinearResizeLike
+    - - false
+    decoder2:
+    - up2
+    - 1
+    - SNConv3x3_LeakyReLU
+    - - 512
+      - 256
+      - 1
+    y2:
+    - - decoder2
+      - x2
+    - 1
+    - Add
+    - []
+    up1:
+    - - y2
+      - x1
+    - 1
+    - BilinearResizeLike
+    - - false
+    decoder1:
+    - up1
+    - 1
+    - SNConv3x3_LeakyReLU
+    - - 256
+      - 128
+      - 1
+    y1:
+    - - decoder1
+      - x1
+    - 1
+    - Add
+    - []
+    up0:
+    - - y1
+      - x0
+    - 1
+    - BilinearResizeLike
+    - - false
+    decoder0:
+    - up0
+    - 1
+    - SNConv3x3_LeakyReLU
+    - - 128
+      - 64
+      - 1
+    y0:
+    - - decoder0
+      - x0
+    - 1
+    - Add
+    - []
+    refine:
+    - y0
+    - 2
+    - SNConv3x3_LeakyReLU
+    - - 64
+      - 64
+      - 1
+    logits:
+    - refine
+    - 1
+    - Conv3x3
+    - - 64
+      - 1
+      - 1
+loss:
+  reconstruction: L1(residual, HR-baseline)
+  adversarial: non_saturating_logistic
+  lambda_adv: 0.01
+  lambda_res: 1.0
+scale_policy:
+  8m: 2
+  12m: 3
+  16m: 4
+  reference_altitude_m: 4
+  hr_hw:
+  - 600
+  - 800
+  x3_padding: right to 801 before area downsampling; crop to valid_hw after reconstruction
+gan_loss:
+  lambda_adv: 0.01
+  lambda_res: 1.0

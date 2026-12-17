@@ -1,0 +1,4 @@
+hr,lr,scale,source_id,site,split
+registered/hr01.png,registered/lr01.png,2,reference01,plot1,train
+registered/hr02.png,registered/lr02.png,3,reference02,plot2,train
+registered/hr03.png,registered/lr03.png,4,reference03,plot3,train

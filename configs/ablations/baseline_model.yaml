@@ -1,0 +1,22 @@
+name: ACSRNet-baseline
+generator:
+  args:
+    channels: 64
+    num_blocks: 8
+    condition_dim: 64
+    dilation: 2
+    norm_groups: 8
+    alpha_init: 0.1
+    scales:
+    - 2
+    - 3
+    - 4
+    use_film: false
+    use_detail: false
+discriminator:
+  args:
+    channels: 64
+    use_sn: false
+gan_loss:
+  lambda_adv: 0.01
+  lambda_res: 1.0

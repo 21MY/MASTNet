@@ -1,0 +1,5 @@
+source_id,site,split,image
+reference01,plot1,train,images/train/example__orig.png
+reference01,plot1,train,images/train/example__h.png
+reference02,plot1,val,images/val/other.png
+heldout01,plot4,test,images/test/heldout.png

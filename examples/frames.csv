@@ -1,0 +1,4 @@
+source_id,image,site
+reference01,reference/frame01.png,plot1
+reference02,reference/frame02.png,plot1
+heldout01,real_lr/frame03.png,plot4
