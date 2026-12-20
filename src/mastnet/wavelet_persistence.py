@@ -1,4 +1,4 @@
-"""Two-level wavelet persistence and directional residual enhancement (manuscript persistence diagram)."""
+"""Two-level wavelet persistence and directional residual enhancement."""
 
 from __future__ import annotations
 

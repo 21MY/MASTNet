@@ -1,5 +1,9 @@
 # Experiments
 
+## Environment
+
+Use Python 3.10 with PyTorch 2.0.1 and torchvision 0.15.2. Install the pinned dependencies from [requirements.txt](../requirements.txt). For GPU training, select PyTorch wheels compatible with your CUDA setup.
+
 ## Training
 
 Prepare the [data files](DATA.md) and train ACSRNet first. Use its best checkpoint to reconstruct the detection images for each altitude, then train MASTNet on the annotated crops.
@@ -33,7 +37,7 @@ python -m pip install -e ".[quality]"
 python -m acsrnet.evaluate --data configs/data/sr.yaml --weights runs/ACSRNet/best.pt --split test --quality --output runs/quality.json
 ```
 
-MASTNet saves precision, recall, mAP@0.5 and mAP@0.5:0.95 in `metrics.json`. For results by altitude, run `mastnet.test` with a separate test list for each flight height.
+MASTNet saves precision, recall, F1, mAP@0.5, AP75 and mAP@0.5:0.95 in `metrics.json` as fractions. Multiply by 100 for percentages. The paper uses mAP to mean mAP@0.5. AP75 is the stricter IoU 0.75 score in Table 7. For results by altitude, run `mastnet.test` with a separate test list for each flight height.
 
 ## Single-stage inference
 
@@ -44,7 +48,18 @@ python -m acsrnet.predict --weights runs/ACSRNet/best.pt --input input_x3.png --
 python -m mastnet.predict --weights runs/MASTNet/train/weights/best.pt --source sr.png
 ```
 
-To study GSD conditioning, keep the input, weights and `--scale 3` fixed and vary `--relative-gsd` across 2, 3 and 4.
+### GSD conditioning at inference
+
+Use the same validation manifest and checkpoint for each run. The default uses matched GSD. Pass `--fixed-gsd 1` for the reference and repeat with 2, 3 and 4 for the mismatch matrix. Only the conditioning scalar changes. Each input keeps its original scale and valid region. Compare the per-scale PSNR and SSIM entries in `by_scale` across the five JSON files.
+
+```bash
+python -m acsrnet.evaluate --data configs/data/sr.yaml --weights runs/ACSRNet/best.pt --split val --output runs/matched.json
+for g in 1 2 3 4; do
+  python -m acsrnet.evaluate --data configs/data/sr.yaml --weights runs/ACSRNet/best.pt --split val --fixed-gsd "$g" --output "runs/fixed_$g.json"
+done
+```
+
+Training the `full_wo_film` variant separately tests removal of the conditioning branch.
 
 ## ACSRNet ablations
 

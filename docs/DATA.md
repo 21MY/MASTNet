@@ -1,6 +1,19 @@
 # Data preparation
 
-The field dataset is private. Use the [example files](../examples) to prepare your own UAV images. Image dimensions below follow height × width.
+Raw multi-altitude field images are available from the corresponding author upon reasonable request. Use the [example files](../examples) to prepare your own UAV images. Image dimensions below follow height × width.
+
+## Field protocol (Table 1)
+
+A total of 315 frames comprised 130 at 4 m and 80, 65 and 40 at 8, 12 and 16 m. Ba Town (plots 1–3) supplied the calibration and development frames. The split is by raw source frame before cropping, approximately 70% for training and 30% for validation. Keep Tianjingshan (plots 4–6) out of calibration, training and validation.
+
+| Height | GCID pairs | SR train → augmented | SR val | Detector train | Detector val | Detector test |
+|---|---:|---:|---:|---:|---:|---:|
+| 8 m | 15 | 2,100 → 8,400 | 900 | 2,100 | 900 | 1,000 |
+| 12 m | 10 | 1,500 → 6,000 | 650 | 1,200 | 520 | 600 |
+| 16 m | 5 | 1,000 → 4,000 | 420 | 800 | 340 | 550 |
+| Total | 30 | 4,600 → 18,400 | 1,970 | 4,100 | 1,760 | 2,150 |
+
+The paired SR training and validation sets are synthesized from 4 m frames. The detector uses reconstructed **real** crops from higher flights. In the reconstructed images, annotate visible spots and merge adjacent spots separated by fewer than four pixels. The example commands below illustrate the file formats. The number of patches generated depends on the source list and crop settings.
 
 ## Directory layout
 
@@ -97,6 +110,8 @@ The command writes PNG pairs and the `train.jsonl` and `val.jsonl` lists. For `t
 
 `scale` selects the upsampling head. `relative_gsd` is the ratio of the flight GSD to the reference GSD. At ×3, the HR crop includes one extra column on the right. `valid_hw` selects the first 600 × 800 pixels for training and evaluation.
 
+The supplied SR training YAML files set `fourfold_flips: true`. Each epoch includes the original, horizontal, vertical and combined views of every training pair. LR and HR receive the same transform. At ×3 a horizontal flip moves the extra column to the left, so the loss uses columns 2–801 (one-based) for that view. Validation uses only the unflipped view. Disable this setting for already augmented manifests.
+
 ## 4. Prepare MASTNet images and labels
 
 [Train ACSRNet](../README.md#training), then reconstruct the real UAV crops at their respective scales. For example, use the ×3 head for a 12 m crop.
@@ -105,7 +120,7 @@ The command writes PNG pairs and the `train.jsonl` and `val.jsonl` lists. For `t
 python -m acsrnet.predict --weights runs/ACSRNet/best.pt --input input_x3.png --output data/detection/images/train/example.png --relative-gsd 3 --scale 3 --output-size 600 800
 ```
 
-Save the corresponding labels in `data/detection/labels/train/example.txt`. Each line uses YOLO format with class `0` for tea leaf blight and normalized center coordinates, width and height. Use an empty file for an image without lesions.
+Save the corresponding labels in `data/detection/labels/train/example.txt`. Each line uses YOLO format with class `0` for tea leaf blight and normalized center coordinates, width and height. Use an empty file for an image without spots.
 
 ```text
 0 0.4125 0.3750 0.0500 0.0800
@@ -120,10 +135,10 @@ reference02,plot1,val,images/val/other.png
 heldout01,plot4,test,images/test/heldout.png
 ```
 
-## 5. Augment the training set (optional)
+## 5. Apply offline flips to the detector training set
 
 ```bash
-python tools/augment_detection.py --images data/detection/images/train --labels data/detection/labels/train --output data/train_flips
+python tools/augment_detection.py --images data/detection/images/train --labels data/detection/labels/train --output data/detection/train_flips
 ```
 
-The tool writes the original, horizontal, vertical and combined flips with matching boxes. Use these four versions as the training set and update `index.csv` with their filenames. Keep validation and test images in their original orientation.
+The tool writes the original, horizontal, vertical and combined flips with matching boxes. Set `train: train_flips/images` in the detector YAML and replace training rows in `index.csv` with the four filenames per crop. Preserve the original frame ID and site. Keep validation and test images in their original orientation.

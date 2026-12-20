@@ -1,4 +1,4 @@
-"""Make the paper's four offline flips; transform normalized YOLO boxes together."""
+"""Generate four image orientations with matching YOLO bounding boxes."""
 import argparse
 from pathlib import Path
 from PIL import Image, ImageOps

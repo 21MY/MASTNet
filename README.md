@@ -4,7 +4,7 @@
 
 Code for *Tea Leaf Blight Detection from Low-Resolution UAV Images via Altitude-Conditioned Super-Resolution and Lightweight Detection Networks*.
 
-MASTNet detects tea leaf blight in UAV images captured at different altitudes. GCID estimates blur and noise from registered images and generates training pairs for ACSRNet. ACSRNet reconstructs each image using its relative ground sampling distance (GSD). MASTNet then locates lesions in the reconstructed image.
+MASTNet detects tea leaf blight in UAV images captured at different altitudes. GCID estimates blur and noise from registered images and generates training pairs for ACSRNet. ACSRNet reconstructs each image using its relative ground sampling distance (GSD). MASTNet then locates spots in the reconstructed image.
 
 <img src="docs/figures/workflow.jpeg" alt="GCID calibration, ACSRNet reconstruction and MASTNet detection" width="800">
 
@@ -20,7 +20,7 @@ MASTNet detects tea leaf blight in UAV images captured at different altitudes. G
 
 [MASTNet](configs/models/MASTNet.yaml) combines spatial and wavelet features and predicts boxes at four pyramid levels (P2–P5). The detector has **4.03M parameters** and requires approximately **16.58 GFLOPs** per 600 × 800 image.
 
-<img src="docs/figures/mastnet.jpeg" alt="MASTNet backbone, feature pyramid and detection heads" width="1000">
+<img src="docs/figures/mastnet.png" alt="MASTNet backbone, feature pyramid and detection heads" width="1000">
 
 ## Repository layout
 
@@ -44,7 +44,7 @@ python -m pip install -e . --no-deps
 
 ## Training
 
-The field dataset is private. Follow the [data guide](docs/DATA.md) to create `configs/data/sr.yaml` and `configs/data/detection.yaml` for your images. The default training settings use CUDA.
+Raw multi-altitude UAV imagery is available from the corresponding author upon reasonable request. Follow the [data guide](docs/DATA.md) to create `configs/data/sr.yaml` and `configs/data/detection.yaml` for your images. The default training settings use CUDA.
 
 Prepare low- and high-resolution pairs with GCID and train ACSRNet.
 
@@ -52,7 +52,7 @@ Prepare low- and high-resolution pairs with GCID and train ACSRNet.
 python -m acsrnet.train --config configs/train/acsrnet.yaml
 ```
 
-Reconstruct the UAV crops with ACSRNet, annotate lesions in YOLO format and train MASTNet.
+Reconstruct the UAV crops with ACSRNet, annotate spots in YOLO format and train MASTNet.
 
 ```bash
 python -m mastnet.train --config configs/train/mastnet.yaml
@@ -68,11 +68,15 @@ python -m mastnet.pipeline --sr-weights runs/ACSRNet/best.pt --det-weights runs/
 
 `--source` accepts an image or a directory of crops from the same altitude. Choose a new output directory for each run. It contains reconstructed images in `sr/`, annotated images in `detections/` and box coordinates for both resolutions in `predictions.json`.
 
-## Results
+## ACSRNet + MASTNet results
 
-| Method | mAP at 8 m | mAP at 12 m | mAP at 16 m |
-|---|---:|---:|---:|
-| ACSRNet + MASTNet | 84.9% | 82.4% | 77.8% |
+Table 5 reports single-class mAP at IoU 0.50 on 2,150 real UAV crops from Tianjingshan (plots 4–6). Training and validation used Ba Town (plots 1–3).
+
+| Altitude | Crops | Precision | Recall | mAP@0.5 |
+|---|---:|---:|---:|---:|
+| 8 m | 1,000 | 82.3% | 81.5% | 84.9% |
+| 12 m | 600 | 79.4% | 78.4% | 82.4% |
+| 16 m | 550 | 74.4% | 73.9% | 77.8% |
 
 <img src="docs/figures/detection_results.jpeg" alt="Detection results by altitude" width="900">
 

@@ -1,4 +1,4 @@
-"""GSD-conditioned spatial/detail residual block (manuscript Fig. 7)."""
+"""GSD-conditioned spatial/detail residual block."""
 
 from __future__ import annotations
 

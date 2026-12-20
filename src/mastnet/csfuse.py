@@ -1,4 +1,4 @@
-"""Competitive Scale-Adaptive Fusion, CSFuse (manuscript Fig. 12)."""
+"""Competitive Scale-Adaptive Fusion, CSFuse."""
 
 from __future__ import annotations
 
@@ -87,7 +87,6 @@ class CSFuse(nn.Module):
         weighted = []
         for part in x.chunk(4, dim=1):
             logits = self.interact(part).flatten(1).to(dtype)
-            # Eq. 28 uses the signed mean, not mean(abs(logits)).
             normalizer = logits.mean(-1, keepdim=True) + self.eps
             normalizer = torch.where(normalizer.abs() < self.eps,
                                      torch.where(normalizer < 0, -self.eps, self.eps), normalizer)

@@ -17,13 +17,9 @@ python tools/smoke.py --work runs/smoke
 ## MASTNet inference speed
 
 ```bash
-python tools/benchmark.py --device cuda --height 600 --width 800 --output runs/benchmark.json
+python tools/benchmark.py --device cuda --height 600 --width 800 --warmup 50 --iterations 200 --output runs/benchmark.json
 ```
 
-The benchmark measures the detector forward pass on a single 600 × 800 RGB image in FP32. It averages 30 runs after 10 warm-up passes. Use `--device cpu` for a CPU benchmark.
+The benchmark times 200 detector forward passes after 50 warm-up passes using one FP32 RGB image per batch. Use `--device cpu` for CPU timing.
 
-| GPU | Parameters | GFLOPs | Latency | Throughput |
-|---|---:|---:|---:|---:|
-| NVIDIA GeForce RTX 4070 Laptop GPU | 4.03M | 16.58 | 29.20 ms | 34.25 FPS |
-
-[Benchmark results](benchmark_measured.json) · [Evaluation commands](EXPERIMENTS.md#evaluation)
+The script initializes the detector from its YAML configuration and times the forward pass on a synthetic input. It estimates GFLOPs as twice the MAC count reported by THOP divided by 10⁹. Model size is the serialized FP32 state dictionary in MiB (2²⁰ bytes).

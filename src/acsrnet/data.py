@@ -10,7 +10,7 @@ from torch.utils.data import Dataset, Sampler
 
 
 class PairedDataset(Dataset):
-    def __init__(self, manifest):
+    def __init__(self, manifest, fourfold_flips=False):
         manifest = Path(manifest)
         self.root = manifest.parent
         self.records = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -33,16 +33,29 @@ class PairedDataset(Dataset):
                 raise ValueError("valid_hw must lie inside the HR canvas.")
             self.keys.append((row["scale"], h, w, vh, vw))
 
+        # Keep one copy of the manifest. ScaleBatches indexes the virtual views.
+        self.views = ((), (-1,), (-2,), (-2, -1)) if fourfold_flips else ((),)
+        self.keys *= len(self.views)
+
     def __len__(self):
-        return len(self.records)
+        return len(self.keys)
 
     def __getitem__(self, index):
-        row = self.records[index]
+        view, base = divmod(index, len(self.records))
+        dims = self.views[view]
+        row = self.records[base]
         result = {}
         for key in ("lr", "hr"):
             with Image.open(self.root / row[key]) as image:
                 pixels = np.array(image.convert("RGB"), dtype=np.float32) / 255.0
             result[key] = torch.from_numpy(pixels).permute(2, 0, 1)
+            if dims:
+                result[key] = result[key].flip(dims)
+        # The unused x3 column moves to the left under a horizontal flip.
+        h, w = result["hr"].shape[-2:]
+        vh, vw = self.keys[index][-2:]
+        result["valid_yx"] = torch.tensor([h - vh if -2 in dims else 0,
+                                           w - vw if -1 in dims else 0])
         result["gsd"] = torch.tensor(row["relative_gsd"], dtype=torch.float32)
         result["scale"] = row["scale"]
         result["valid_hw"] = torch.tensor(self.keys[index][-2:], dtype=torch.int64)
@@ -50,7 +63,7 @@ class PairedDataset(Dataset):
 
 
 class ScaleBatches(Sampler):
-    """Group by scale AND geometry; retain the last partial batch in each group."""
+    """Group samples by scale and geometry, keeping partial batches."""
     def __init__(self, keys, batch_size, seed=42):
         if batch_size < 1:
             raise ValueError("batch_size must be positive.")

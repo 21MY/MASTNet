@@ -1,4 +1,4 @@
-# Constructor args are executable. nodes document the internal graph.
+# ACSRNet architecture configuration
 name: ACSRNet
 generator:
   class: ACSRGenerator

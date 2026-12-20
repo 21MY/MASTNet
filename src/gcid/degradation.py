@@ -1,4 +1,4 @@
-"""Altitude-stratified incremental degradation and calibration (manuscript Fig. 3).
+"""Altitude-stratified incremental degradation and calibration.
 
 I_LR = Area_s(I_HR * G(sigma_x, sigma_y, theta)) + n,
 n ~ Normal(0, sigma_base**2 * s). Images use RGB intensities in [0, 1].
@@ -66,7 +66,7 @@ def area_downsample(image: np.ndarray, scale: int) -> np.ndarray:
 
 def add_altitude_noise(image: np.ndarray, parameters: DegradationParameters,
                        rng: np.random.Generator) -> np.ndarray:
-    """The noise STANDARD DEVIATION is sigma_base*sqrt(s)."""
+    """The noise standard deviation is sigma_base * sqrt(s)."""
     noise = rng.normal(0.0, parameters.sigma_base * math.sqrt(parameters.scale), image.shape)
     return image + noise
 

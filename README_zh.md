@@ -20,7 +20,7 @@
 
 [MASTNet](configs/models/MASTNet.yaml) 融合空间特征和小波特征，在 P2 至 P5 四个尺度上检测病斑。检测器参数量约为 **4.03M**，输入尺寸为 600 × 800 时，计算量约为 **16.58 GFLOPs**。
 
-<img src="docs/figures/mastnet.jpeg" alt="MASTNet 主干网络、特征金字塔与检测头" width="1000">
+<img src="docs/figures/mastnet.png" alt="MASTNet 主干网络、特征金字塔与检测头" width="1000">
 
 ## 项目结构
 
@@ -44,7 +44,7 @@ python -m pip install -e . --no-deps
 
 ## 训练
 
-田间数据集不公开。请按[数据准备说明](docs/DATA.md)创建 `configs/data/sr.yaml` 和 `configs/data/detection.yaml`，填入本地数据路径。默认训练配置使用 CUDA。
+多航高无人机田间原始影像可向通讯作者提出合理请求获取。请按[数据准备说明](docs/DATA.md)创建 `configs/data/sr.yaml` 和 `configs/data/detection.yaml`，填入本地数据路径。默认训练配置使用 CUDA。
 
 先使用 GCID 生成低分辨率和高分辨率图像对，训练 ACSRNet。
 
@@ -68,11 +68,15 @@ python -m mastnet.pipeline --sr-weights runs/ACSRNet/best.pt --det-weights runs/
 
 `--source` 可指定单张图像或同一航高的图像目录。每次运行使用新的输出目录，其中 `sr/` 保存重建图像，`detections/` 保存检测结果图，`predictions.json` 记录原图和重建图上的检测框坐标。
 
-## 实验结果
+## ACSRNet + MASTNet 实验结果
 
-| 方法 | 8 m mAP | 12 m mAP | 16 m mAP |
-|---|---:|---:|---:|
-| ACSRNet + MASTNet | 84.9% | 82.4% | 77.8% |
+表 5 在天井山独立测试区（地块 4–6）的 2,150 张真实无人机图像块上报告单类别 mAP@0.5。训练和验证使用坝镇地块 1–3。
+
+| 航高 | 图像块 | 精确率 | 召回率 | mAP@0.5 |
+|---|---:|---:|---:|---:|
+| 8 m | 1,000 | 82.3% | 81.5% | 84.9% |
+| 12 m | 600 | 79.4% | 78.4% | 82.4% |
+| 16 m | 550 | 74.4% | 73.9% | 77.8% |
 
 <img src="docs/figures/detection_results.jpeg" alt="不同航高下的检测结果对比" width="900">
 

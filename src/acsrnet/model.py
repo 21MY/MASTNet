@@ -1,4 +1,4 @@
-"""Altitude-conditioned multi-scale super-resolution GAN (paper Fig. 6, extended heads)."""
+"""Altitude-conditioned multi-scale super-resolution network (ACSRNet)."""
 
 from __future__ import annotations
 
@@ -144,11 +144,25 @@ def generator_loss(fake_logits: Tensor, residual: Tensor, hr: Tensor, baseline: 
             "adversarial": adversarial, "reconstruction": reconstruction}
 
 
+def crop_valid(batch, height, width, origins=None):
+    """Crop the same physical footprint from each transformed HR canvas."""
+    if origins is None:
+        return batch[..., :height, :width]
+    if len(origins) != len(batch) or any(
+            y < 0 or x < 0 or y + height > batch.shape[-2] or x + width > batch.shape[-1]
+            for y, x in origins):
+        raise ValueError("Invalid crop origins for the HR batch.")
+    if batch.shape[-2:] == (height, width):
+        return batch
+    return torch.stack([sample[..., y:y + height, x:x + width]
+                        for sample, (y, x) in zip(batch, origins)])
+
+
 def train_step(generator: ACSRGenerator, discriminator: UNetDiscriminator,
                lr: Tensor, hr: Tensor, relative_gsd,
                optimizer_g: torch.optim.Optimizer, optimizer_d: torch.optim.Optimizer,
                lambda_adv: float = 0.01, lambda_res: float = 1.0,
-               scale: int = 4, valid_hw=None) -> Dict[str, float]:
+               scale: int = 4, valid_hw=None, valid_yx=None) -> Dict[str, float]:
     """One discriminator update followed by one generator update."""
     generator.train()
     discriminator.train()
@@ -160,9 +174,9 @@ def train_step(generator: ACSRGenerator, discriminator: UNetDiscriminator,
         h, w = valid_hw
         if not (0 < h <= hr.shape[-2] and 0 < w <= hr.shape[-1]):
             raise ValueError("valid_hw must lie inside the HR canvas.")
-        hr = hr[..., :h, :w]
+        hr = crop_valid(hr, h, w, valid_yx)
         for key in ("sr", "residual", "baseline"):
-            prediction[key] = prediction[key][..., :h, :w]
+            prediction[key] = crop_valid(prediction[key], h, w, valid_yx)
     optimizer_d.zero_grad(set_to_none=True)
     loss_d = discriminator_loss(discriminator(hr), discriminator(prediction["sr"].detach()))
     loss_d.backward()

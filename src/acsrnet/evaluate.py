@@ -11,14 +11,17 @@ from .metrics import image_metrics
 
 
 @torch.inference_mode()
-def evaluate(model, loader, device, crop=4, perceptual=None, niqe=None):
+def evaluate(model, loader, device, crop=4, perceptual=None, niqe=None, fixed_gsd=None):
     model.eval()
     buckets = {}
     for batch in loader:
         scale = int(batch["scale"][0])
         if not (batch["scale"] == scale).all():
             raise ValueError("Evaluation batches must share a scale.")
-        sr = model(batch["lr"].to(device), batch["gsd"].to(device), scale=scale).clamp(0, 1)
+        gsd = batch["gsd"].to(device)
+        if fixed_gsd is not None:
+            gsd = torch.full_like(gsd, float(fixed_gsd))
+        sr = model(batch["lr"].to(device), gsd, scale=scale).clamp(0, 1)
         hr = batch["hr"].to(device)
         h, w = (int(v) for v in batch["valid_hw"][0])
         sr, hr = sr[..., :h, :w], hr[..., :h, :w]
@@ -54,6 +57,8 @@ def main(split=None):
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--split", choices=["val", "test"], default=split or "val")
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--fixed-gsd", type=float, choices=(1, 2, 3, 4),
+                        help="Override conditioning only, keeping each pair’s upsampling head.")
     parser.add_argument("--quality", action="store_true", help="LPIPS-Alex and NIQE; installs/downloads metric weights separately")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -69,7 +74,8 @@ def main(split=None):
         perceptual = lpips.LPIPS(net="alex").to(args.device).eval()
         niqe = pyiqa.create_metric("niqe", device=args.device)
     metrics = evaluate(model, DataLoader(PairedDataset(manifest), batch_size=1),
-                       args.device, config.get("crop_border", 4), perceptual, niqe)
+                       args.device, config.get("crop_border", 4), perceptual, niqe, fixed_gsd=args.fixed_gsd)
+    metrics["conditioning"] = "manifest" if args.fixed_gsd is None else args.fixed_gsd
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(json.dumps(metrics))

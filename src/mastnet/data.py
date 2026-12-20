@@ -50,7 +50,7 @@ def resolve_data_yaml(path):
 
 class MASTDataset(YOLODataset):
     def build_transforms(self, hyp=None):
-        # Paper augmentation is generated OFFLINE, grouped by source frame.
+        # Training images are augmented offline and grouped by source frame.
         # Keep the 600x800 grid; default Ultralytics training uses a square grid.
         target_hw = tuple(self.data.get("input_hw", (600, 800)))
         if len(target_hw) != 2 or min(target_hw) < 32:

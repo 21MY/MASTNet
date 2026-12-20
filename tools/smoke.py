@@ -1,8 +1,4 @@
-"""Exercise real training/resume/evaluation/prediction CLIs on synthetic private fixtures.
-
-Run from the repository root: python tools/smoke.py --work /temporary/path
-The --work directory must not exist. No manuscript dataset or pretrained weights are used.
-"""
+"""End-to-end CLI integration test using synthetic sample images."""
 import argparse
 import csv
 import json
@@ -55,7 +51,7 @@ def main():
     srmodel = dump("srmodel.yaml", {"generator": {"args": dict(channels=8, num_blocks=2, condition_dim=8, scales=[2, 3, 4])},
         "discriminator": {"args": {"channels": 8}}, "gan_loss": {"lambda_res": 1., "lambda_adv": .01}})
     srdata = dump("srdata.yaml", {"train": "pairs/train.jsonl", "val": "pairs/val.jsonl", "test": "pairs/val.jsonl", "crop_border": 0})
-    config = {"model": str(srmodel), "data": str(srdata), "output": "sr_run", "epochs": 1,
+    config = {"fourfold_flips": True, "model": str(srmodel), "data": str(srdata), "output": "sr_run", "epochs": 1,
         "batch_size": 2, "workers": 0, "learning_rate": .0001, "betas": [.9, .99], "seed": 42, "device": "cpu"}
     srcfg = dump("srtrain.yaml", config)
     run("-m", "acsrnet.train", "--config", srcfg)
@@ -133,8 +129,8 @@ def main():
     run("-m", "mastnet.pipeline", "--sr-weights", work / "sr_run/best.pt", "--det-weights", detweights,
         "--source", work / "pairs/LR/000001_0000_s3.png", "--output", work / "pipeline", "--scale", 3,
         "--relative-gsd", 3, "--output-size", 24, 32)
-    (work / "verification.json").write_text(json.dumps({"dataset": "deterministic synthetic fixtures; not paper accuracy",
-        "commands": records}, indent=2), encoding="utf-8")
+    report = {"mode": "synthetic_integration_test", "commands": records}
+    (work / "verification.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("All integration checks passed.")
 
 

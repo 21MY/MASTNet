@@ -24,7 +24,7 @@ def main():
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
     device = cfg["device"]
-    train = PairedDataset(data_path.parent / data["train"])
+    train = PairedDataset(data_path.parent / data["train"], fourfold_flips=cfg.get("fourfold_flips", False))
     val = PairedDataset(data_path.parent / data["val"])
     assert_disjoint(train, val)
     sampler = ScaleBatches(train.keys, cfg["batch_size"], cfg["seed"])
@@ -60,7 +60,8 @@ def main():
             valid = tuple(int(v) for v in batch["valid_hw"][0])
             lr, hr, gsd = [batch[key].to(device) for key in ("lr", "hr", "gsd")]
             losses = train_step(g, d, lr, hr, gsd, og, od,
-                                **architecture["gan_loss"], scale=int(scales[0]), valid_hw=valid)
+                                **architecture["gan_loss"], scale=int(scales[0]), valid_hw=valid,
+                                valid_yx=batch["valid_yx"].tolist())
             count += lr.shape[0]
             for key, value in losses.items():
                 sums[key] = sums.get(key, 0) + value * lr.shape[0]

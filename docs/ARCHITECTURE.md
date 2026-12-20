@@ -16,7 +16,7 @@ The ×2 and ×3 heads each use a convolution followed by PixelShuffle. The ×4 h
 
 [MASTNet](../configs/models/MASTNet.yaml) uses a dual-branch backbone, a bidirectional feature pyramid and four detection heads. For a 600 × 800 input, the detector has approximately **4.03M parameters** and **16.58 GFLOPs**.
 
-![MASTNet spatial and wavelet branches](figures/dcsw_backbone.jpeg)
+![MASTNet spatial and wavelet branches](figures/dcsw_backbone.png)
 
 | Backbone output | Channels | Height × width | Pyramid level | Stride |
 |---|---:|---:|---|---:|
@@ -33,15 +33,15 @@ The wavelet branch uses a Haar transform to separate the low-frequency band (LL)
 
 ![Wavelet downsampling](figures/ccwd.jpeg)
 
-CPW measures how strongly each detail response persists across two wavelet scales. Directional gates refine the detail coefficients, and an inverse Haar transform maps the update back to the spatial grid.
+The cross-scale persistence wavelet convolution (CP-DWC) inside each CPWBlock measures how strongly each detail response persists across two wavelet scales. Directional gates refine the detail coefficients, and an inverse Haar transform maps the update back to the spatial grid.
 
 ![Cross-scale wavelet persistence](figures/wavelet_persistence.jpeg)
 
 ### Feature fusion
 
-The feature pyramid uses three top-down and three bottom-up CSFuse blocks. Each block projects both inputs, applies spatial gates and compares responses within four channel groups. Strong responses pass through a 1 × 1 convolution. Weak responses pass through depthwise separable convolution and channel attention. Each pyramid level supplies 64 channels to the detector.
+The dual-stream adaptive feature pyramid (DSA-FPN) applies SPPF and C2PSA to C5. Three top-down CSFuse blocks produce T4, T3 and T2. Three bottom-up blocks produce B3, B4 and B5. Each block projects both inputs, applies spatial gates and compares responses within four channel groups. Strong responses pass through a 1 × 1 convolution. Weak responses pass through depthwise separable convolution and channel attention. Each pyramid level supplies 64 channels to the detector.
 
-![CSFuse](figures/csfuse.jpeg)
+![CSFuse](figures/csfuse.png)
 
 ### Dynamic auxiliary box loss
 
@@ -53,6 +53,6 @@ lambda(s) = 1 + exp(-4s)
 L_box     = 1 - IoU(aux_pred, aux_gt) + lambda(s) * d²/c² + alpha * v
 ```
 
-Here `d` is the distance between box centers and `c` is the diagonal of the smallest enclosing box. The aspect-ratio penalty `alpha * v` uses the original boxes.
+Here `d` is the distance between box centers and `c` is the diagonal of the smallest enclosing box. The aspect-ratio penalty uses the original boxes with `alpha = v / max(1 - IoU_orig + v, 1e-7)`. Gradients do not flow through alpha.
 
-![Dynamic auxiliary box loss](figures/dynamic_loss.png)
+![Dynamic auxiliary box loss](figures/dynamic_loss.jpeg)

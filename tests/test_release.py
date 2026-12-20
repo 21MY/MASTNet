@@ -30,7 +30,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertGreater(g.upsamplers[str(scale)][0].weight.grad.abs().sum(), 0)
             self.assertGreater(g.encoder.mlp[0].weight.grad.abs().sum(), 0)
 
-    def test_paper_graph_geometry_and_parameter_count(self):
+    def test_detector_shapes_and_parameter_count(self):
         model = MASTDetectionModel(ROOT / "configs/models/MASTNet.yaml").eval()
         self.assertEqual(sum(p.numel() for p in model.parameters()), 4030391)
         layers = {}
@@ -57,7 +57,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(torch.isfinite(loss).all())
             self.assertTrue(all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None))
 
-    def test_signed_mean_competition_formula(self):
+    def test_group_competition_weights(self):
         model = CSFuse(4, 4).double()
         model.interact.weight.data.fill_(1)
         model.interact.bias.data.zero_()

@@ -376,7 +376,7 @@ class CUDATests(unittest.TestCase):
             self.assertTrue(all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None))
         self.assertTrue(torch.isfinite(x1.grad).all())
 
-    def test_figure4_200x150_to_800x600(self):
+    def test_x4_150x200_to_600x800(self):
         generator = ACSRGenerator().cuda().eval()
         discriminator = UNetDiscriminator().cuda().eval()
         with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):

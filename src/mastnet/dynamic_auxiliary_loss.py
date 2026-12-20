@@ -1,4 +1,4 @@
-"""Dynamic scale-adaptive auxiliary-box regression (manuscript Fig. 13)."""
+"""Dynamic scale-adaptive auxiliary-box regression."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ class DynamicAuxiliaryBoxLoss(nn.Module):
     lambda(s) = lambda_min + (lambda_max-lambda_min)*exp(-lambda_gamma*s).
     distance_weight optionally supplies externally calculated lambda(s).
     Both auxiliary boxes use the ratio computed from the target area.
-    c is the diagonal of the smallest box enclosing the ORIGINAL box pair.
+    c is the diagonal of the smallest box enclosing the original box pair.
     alpha uses original-box IoU and is detached as in CIoU.
     """
 
